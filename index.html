@@ -19,20 +19,40 @@
 <body>
 <div class="bar">
   <h1>&#128640; MESIN F &bull; INDODAX</h1>
-  <select id="pairSel" onchange="loadChart()"><option value="BTCIDR">BTC / IDR</option></select>
+  <select id="pairSel" onchange="loadChart()"></select>
   <select id="tfSel" onchange="loadChart()">
     <option value="60" selected>1 Jam (H1)</option>
     <option value="240">4 Jam (H4)</option>
   </select>
   <button onclick="loadChart()">&#8635;</button>
 </div>
-<div id="status">Mengambil daftar seluruh kripto Indodax...</div>
+<div id="status">Memuat daftar seluruh kripto Indodax...</div>
 <div id="wrap"><canvas id="cv"></canvas></div>
 
 <script>
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
 let lastData = [];
+
+const FALLBACK_COINS = [
+  "BTC","ETH","SOL","XRP","DOGE","BNB","ADA","AVAX","DOT","LINK","TRX","SHIB","PEPE","SUI","TON","ARB","OP","APT","NEAR","ATOM",
+  "UNI","LTC","BCH","ETC","XLM","ALGO","HBAR","VET","FIL","ICP","AAVE","MKR","INJ","TIA","SEI","WIF","BONK","FLOKI","FET","RNDR",
+  "GRT","SAND","MANA","AXS","GALA","CHZ","DYDX","CRV","LDO","ENS","PENDLE","JUP","PYTH","WLD","STRK","ZK","NOT","DOGS","HMSTR","USDT"
+];
+
+function fillSelect(coins) {
+  const sel = document.getElementById("pairSel");
+  const cur = sel.value || "BTCIDR";
+  sel.innerHTML = "";
+  coins.forEach(c => {
+    const sym = c.toUpperCase() + "IDR";
+    const opt = document.createElement("option");
+    opt.value = sym;
+    opt.text = c.toUpperCase() + " / IDR";
+    if (sym === cur) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
 
 async function fetchJson(targetUrl) {
   const proxy = "https://api.allorigins." + "win/raw?url=" + encodeURIComponent(targetUrl);
@@ -45,22 +65,23 @@ async function fetchJson(targetUrl) {
 }
 
 async function initPairs() {
-  const sel = document.getElementById("pairSel");
-  try {
-    const pairsUrl = "https://indodax." + "com/api/pairs";
-    const list = await fetchJson(pairsUrl);
-    const idrPairs = list.filter(p => p.base_currency === "idr").sort((a, b) => a.traded_currency_unit.localeCompare(b.traded_currency_unit));
-    sel.innerHTML = "";
-    idrPairs.forEach(p => {
-      const sym = p.symbol.toUpperCase();
-      const opt = document.createElement("option");
-      opt.value = sym;
-      opt.text = p.traded_currency_unit + " / IDR (" + p.description.split("/")[0].trim() + ")";
-      if (sym === "BTCIDR") opt.selected = true;
-      sel.appendChild(opt);
-    });
-  } catch (e) {}
+  fillSelect(FALLBACK_COINS);
   loadChart();
+  try {
+    const sumUrl = "https://indodax." + "com/api/summaries";
+    const res = await fetchJson(sumUrl);
+    if (res && res.tickers) {
+      const allCoins = Object.keys(res.tickers)
+        .filter(k => k.endsWith("_idr"))
+        .map(k => k.replace("_idr", "").toUpperCase())
+        .sort();
+      if (allCoins.length > 10) {
+        fillSelect(allCoins);
+        const st = document.getElementById("status");
+        st.innerText = st.innerText.replace(/Total Koin: \d+/, "Total Koin: " + allCoins.length);
+      }
+    }
+  } catch (e) {}
 }
 
 function drawCandles(data) {
@@ -75,7 +96,7 @@ function drawCandles(data) {
   if (!data || !data.length) return;
 
   const view = data.slice(-70);
-  const padR = 72, padT = 18, padB = 26;
+  const padR = 76, padT = 18, padB = 26;
   const cw = w - padR, ch = h - padT - padB;
   let hi = Math.max(...view.map(d => d.high));
   let lo = Math.min(...view.map(d => d.low));
@@ -107,7 +128,7 @@ function drawCandles(data) {
 }
 
 async function loadChart() {
-  const sym = document.getElementById("pairSel").value;
+  const sym = document.getElementById("pairSel").value || "BTCIDR";
   const tf = document.getElementById("tfSel").value;
   const st = document.getElementById("status");
   st.innerText = "Memuat " + sym + " (" + (tf === "60" ? "H1" : "H4") + ") dari Indodax...";
