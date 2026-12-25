@@ -3,59 +3,80 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mesin F - Grafik Live Kripto Indodax (IDR)</title>
+<title>Mesin F - Indodax Live H1 &amp; H4</title>
+<script src="https://unpkg.com"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #0f172a; color: #f8fafc; font-family: -apple-system, sans-serif; display: flex; flex-direction: column; height: 100vh; }
   .bar { background: #1e293b; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-bottom: 1px solid #334155; }
-  .bar h1 { font-size: 0.95rem; color: #38bdf8; margin-right: auto; }
-  select { background: #0f172a; color: #f8fafc; border: 1px solid #38bdf8; padding: 6px 10px; border-radius: 6px; font-size: 0.85rem; font-weight: 700; }
-  #tv_box { flex: 1; width: 100%; }
+  .bar h1 { font-size: 0.92rem; color: #38bdf8; margin-right: auto; }
+  select, button { background: #0f172a; color: #f8fafc; border: 1px solid #38bdf8; padding: 6px 10px; border-radius: 6px; font-size: 0.84rem; font-weight: 700; }
+  button { background: #10b981; color: #0f172a; border: none; cursor: pointer; }
+  #status { font-size: 0.76rem; color: #94a3b8; padding: 5px 12px; background: #020617; }
+  #chart_box { flex: 1; width: 100%; }
 </style>
 </head>
 <body>
 <div class="bar">
-  <h1>&#128640; MESIN F &bull; INDODAX LIVE</h1>
-  <select id="pairSel" onchange="loadChart()">
-    <option value="INDODAX:BTCIDR">BTC / IDR</option>
-    <option value="INDODAX:ETHIDR">ETH / IDR</option>
-    <option value="INDODAX:SOLIDR">SOL / IDR</option>
-    <option value="INDODAX:XRPIDR">XRP / IDR</option>
-    <option value="INDODAX:DOGEIDR">DOGE / IDR</option>
-    <option value="INDODAX:BNBIDR">BNB / IDR</option>
-    <option value="INDODAX:PEPEIDR">PEPE / IDR</option>
+  <h1>&#128640; MESIN F &bull; INDODAX</h1>
+  <select id="pairSel" onchange="loadIndodax()">
+    <option value="BTCIDR">BTC / IDR</option>
+    <option value="ETHIDR">ETH / IDR</option>
+    <option value="SOLIDR">SOL / IDR</option>
+    <option value="XRPIDR">XRP / IDR</option>
+    <option value="DOGEIDR">DOGE / IDR</option>
+    <option value="BNBIDR">BNB / IDR</option>
+    <option value="PEPEIDR">PEPE / IDR</option>
   </select>
-  <select id="tfSel" onchange="loadChart()">
-    <option value="15">15 Menit</option>
+  <select id="tfSel" onchange="loadIndodax()">
     <option value="60" selected>1 Jam (H1)</option>
     <option value="240">4 Jam (H4)</option>
-    <option value="D">1 Hari (D1)</option>
   </select>
+  <button onclick="loadIndodax()">&#8635;</button>
 </div>
-<div id="tv_box"></div>
+<div id="status">Memuat data candlestick langsung dari Indodax...</div>
+<div id="chart_box"></div>
 
-<script src="https://tradingview.com"></script>
 <script>
-function loadChart() {
+const box = document.getElementById("chart_box");
+const chart = LightweightCharts.createChart(box, {
+  layout: { background: { color: "#0f172a" }, textColor: "#cbd5e1" },
+  grid: { vertLines: { color: "#1e293b" }, horzLines: { color: "#1e293b" } },
+  timeScale: { timeVisible: true, secondsVisible: false }
+});
+const candles = chart.addCandlestickSeries({
+  upColor: "#10b981", downColor: "#ef4444", borderVisible: false,
+  wickUpColor: "#10b981", wickDownColor: "#ef4444"
+});
+window.addEventListener("resize", () => chart.resize(box.clientWidth, box.clientHeight));
+
+async function loadIndodax() {
   const sym = document.getElementById("pairSel").value;
   const tf = document.getElementById("tfSel").value;
-  document.getElementById("tv_box").innerHTML = "";
-  new TradingView.widget({
-    autosize: true,
-    symbol: sym,
-    interval: tf,
-    timezone: "Asia/Jakarta",
-    theme: "dark",
-    style: "1",
-    locale: "id",
-    toolbar_bg: "#1e293b",
-    enable_publishing: false,
-    hide_side_toolbar: false,
-    allow_symbol_change: true,
-    container_id: "tv_box"
-  });
+  const st = document.getElementById("status");
+  st.innerText = "Mengambil data " + sym + " (" + (tf === "60" ? "H1" : "H4") + ") dari Indodax...";
+  const to = Math.floor(Date.now() / 1000);
+  const from = to - (tf === "60" ? 250 * 3600 : 250 * 14400);
+  const base = "https://indodax." + "com/tradingview/history_v2?symbol=";
+  const api = base + sym + "&tf=" + tf + "&from=" + from + "&to=" + to;
+  const proxy = "https://api.allorigins." + "win/raw?url=" + encodeURIComponent(api);
+  try {
+    let res = await fetch(api).catch(() => null);
+    if (!res || !res.ok) res = await fetch(proxy);
+    const raw = await res.json();
+    const data = raw.map(d => ({
+      time: Number(d.Time) + 25200,
+      open: Number(d.Open), high: Number(d.High), low: Number(d.Low), close: Number(d.Close)
+    })).sort((a, b) => a.time - b.time);
+    candles.setData(data);
+    chart.timeScale().fitContent();
+    const last = data[data.length - 1];
+    st.innerText = sym + " (" + (tf === "60" ? "H1" : "H4") + ") | Harga Terakhir: Rp " + last.close.toLocaleString("id-ID");
+  } catch (e) {
+    st.innerText = "Gagal memuat data (" + e.message + "). Tekan tombol refresh di kanan atas.";
+  }
 }
-loadChart();
+loadIndodax();
 </script>
 </body>
 </html>
