@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mesin F - Indodax Live H1 &amp; H4</title>
-<script src="https://unpkg.com"></script>
+<title>Mesin F - Semua Kripto Indodax (H1 &amp; H4)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #0f172a; color: #f8fafc; font-family: -apple-system, sans-serif; display: flex; flex-direction: column; height: 100vh; }
@@ -12,71 +11,123 @@
   .bar h1 { font-size: 0.92rem; color: #38bdf8; margin-right: auto; }
   select, button { background: #0f172a; color: #f8fafc; border: 1px solid #38bdf8; padding: 6px 10px; border-radius: 6px; font-size: 0.84rem; font-weight: 700; }
   button { background: #10b981; color: #0f172a; border: none; cursor: pointer; }
-  #status { font-size: 0.76rem; color: #94a3b8; padding: 5px 12px; background: #020617; }
-  #chart_box { flex: 1; width: 100%; }
+  #status { font-size: 0.78rem; color: #94a3b8; padding: 6px 12px; background: #020617; border-bottom: 1px solid #1e293b; }
+  #wrap { flex: 1; position: relative; width: 100%; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
 </style>
 </head>
 <body>
 <div class="bar">
   <h1>&#128640; MESIN F &bull; INDODAX</h1>
-  <select id="pairSel" onchange="loadIndodax()">
-    <option value="BTCIDR">BTC / IDR</option>
-    <option value="ETHIDR">ETH / IDR</option>
-    <option value="SOLIDR">SOL / IDR</option>
-    <option value="XRPIDR">XRP / IDR</option>
-    <option value="DOGEIDR">DOGE / IDR</option>
-    <option value="BNBIDR">BNB / IDR</option>
-    <option value="PEPEIDR">PEPE / IDR</option>
-  </select>
-  <select id="tfSel" onchange="loadIndodax()">
+  <select id="pairSel" onchange="loadChart()"><option value="BTCIDR">BTC / IDR</option></select>
+  <select id="tfSel" onchange="loadChart()">
     <option value="60" selected>1 Jam (H1)</option>
     <option value="240">4 Jam (H4)</option>
   </select>
-  <button onclick="loadIndodax()">&#8635;</button>
+  <button onclick="loadChart()">&#8635;</button>
 </div>
-<div id="status">Memuat data candlestick langsung dari Indodax...</div>
-<div id="chart_box"></div>
+<div id="status">Mengambil daftar seluruh kripto Indodax...</div>
+<div id="wrap"><canvas id="cv"></canvas></div>
 
 <script>
-const box = document.getElementById("chart_box");
-const chart = LightweightCharts.createChart(box, {
-  layout: { background: { color: "#0f172a" }, textColor: "#cbd5e1" },
-  grid: { vertLines: { color: "#1e293b" }, horzLines: { color: "#1e293b" } },
-  timeScale: { timeVisible: true, secondsVisible: false }
-});
-const candles = chart.addCandlestickSeries({
-  upColor: "#10b981", downColor: "#ef4444", borderVisible: false,
-  wickUpColor: "#10b981", wickDownColor: "#ef4444"
-});
-window.addEventListener("resize", () => chart.resize(box.clientWidth, box.clientHeight));
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+let lastData = [];
 
-async function loadIndodax() {
+async function fetchJson(targetUrl) {
+  const proxy = "https://api.allorigins." + "win/raw?url=" + encodeURIComponent(targetUrl);
+  try {
+    const r1 = await fetch(targetUrl);
+    if (r1.ok) return await r1.json();
+  } catch (e) {}
+  const r2 = await fetch(proxy);
+  return await r2.json();
+}
+
+async function initPairs() {
+  const sel = document.getElementById("pairSel");
+  try {
+    const pairsUrl = "https://indodax." + "com/api/pairs";
+    const list = await fetchJson(pairsUrl);
+    const idrPairs = list.filter(p => p.base_currency === "idr").sort((a, b) => a.traded_currency_unit.localeCompare(b.traded_currency_unit));
+    sel.innerHTML = "";
+    idrPairs.forEach(p => {
+      const sym = p.symbol.toUpperCase();
+      const opt = document.createElement("option");
+      opt.value = sym;
+      opt.text = p.traded_currency_unit + " / IDR (" + p.description.split("/")[0].trim() + ")";
+      if (sym === "BTCIDR") opt.selected = true;
+      sel.appendChild(opt);
+    });
+  } catch (e) {}
+  loadChart();
+}
+
+function drawCandles(data) {
+  lastData = data;
+  const rect = cv.parentElement.getBoundingClientRect();
+  cv.width = rect.width * devicePixelRatio;
+  cv.height = rect.height * devicePixelRatio;
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  const w = rect.width, h = rect.height;
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(0, 0, w, h);
+  if (!data || !data.length) return;
+
+  const view = data.slice(-70);
+  const padR = 72, padT = 18, padB = 26;
+  const cw = w - padR, ch = h - padT - padB;
+  let hi = Math.max(...view.map(d => d.high));
+  let lo = Math.min(...view.map(d => d.low));
+  if (hi === lo) { hi += 1; lo -= 1; }
+  const toY = v => padT + ((hi - v) / (hi - lo)) * ch;
+
+  ctx.strokeStyle = "#1e293b";
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "11px sans-serif";
+  for (let i = 0; i <= 4; i++) {
+    const val = lo + ((hi - lo) * i / 4);
+    const y = toY(val);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke();
+    ctx.fillText(val >= 1000 ? Math.round(val).toLocaleString("id-ID") : val.toFixed(2), cw + 5, y + 4);
+  }
+
+  const step = cw / view.length;
+  const bw = Math.max(2, step * 0.65);
+  view.forEach((d, idx) => {
+    const x = idx * step + step / 2;
+    const up = d.close >= d.open;
+    ctx.strokeStyle = up ? "#10b981" : "#ef4444";
+    ctx.fillStyle = up ? "#10b981" : "#ef4444";
+    ctx.beginPath(); ctx.moveTo(x, toY(d.high)); ctx.lineTo(x, toY(d.low)); ctx.stroke();
+    const y1 = toY(Math.max(d.open, d.close));
+    const y2 = toY(Math.min(d.open, d.close));
+    ctx.fillRect(x - bw / 2, y1, bw, Math.max(1.5, y2 - y1));
+  });
+}
+
+async function loadChart() {
   const sym = document.getElementById("pairSel").value;
   const tf = document.getElementById("tfSel").value;
   const st = document.getElementById("status");
-  st.innerText = "Mengambil data " + sym + " (" + (tf === "60" ? "H1" : "H4") + ") dari Indodax...";
+  st.innerText = "Memuat " + sym + " (" + (tf === "60" ? "H1" : "H4") + ") dari Indodax...";
   const to = Math.floor(Date.now() / 1000);
-  const from = to - (tf === "60" ? 250 * 3600 : 250 * 14400);
-  const base = "https://indodax." + "com/tradingview/history_v2?symbol=";
-  const api = base + sym + "&tf=" + tf + "&from=" + from + "&to=" + to;
-  const proxy = "https://api.allorigins." + "win/raw?url=" + encodeURIComponent(api);
+  const from = to - (tf === "60" ? 120 * 3600 : 120 * 14400);
+  const api = "https://indodax." + "com/tradingview/history_v2?symbol=" + sym + "&tf=" + tf + "&from=" + from + "&to=" + to;
   try {
-    let res = await fetch(api).catch(() => null);
-    if (!res || !res.ok) res = await fetch(proxy);
-    const raw = await res.json();
+    const raw = await fetchJson(api);
     const data = raw.map(d => ({
-      time: Number(d.Time) + 25200,
-      open: Number(d.Open), high: Number(d.High), low: Number(d.Low), close: Number(d.Close)
+      time: Number(d.Time), open: Number(d.Open), high: Number(d.High), low: Number(d.Low), close: Number(d.Close)
     })).sort((a, b) => a.time - b.time);
-    candles.setData(data);
-    chart.timeScale().fitContent();
+    drawCandles(data);
     const last = data[data.length - 1];
-    st.innerText = sym + " (" + (tf === "60" ? "H1" : "H4") + ") | Harga Terakhir: Rp " + last.close.toLocaleString("id-ID");
+    st.innerText = sym + " (" + (tf === "60" ? "H1" : "H4") + ") | Total Koin: " + document.getElementById("pairSel").options.length + " | Harga: Rp " + last.close.toLocaleString("id-ID");
   } catch (e) {
-    st.innerText = "Gagal memuat data (" + e.message + "). Tekan tombol refresh di kanan atas.";
+    st.innerText = "Gagal memuat (" + e.message + "). Tekan refresh.";
   }
 }
-loadIndodax();
+window.addEventListener("resize", () => drawCandles(lastData));
+initPairs();
 </script>
 </body>
 </html>
