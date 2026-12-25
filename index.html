@@ -36,8 +36,7 @@ let lastData = [];
 
 const FALLBACK_COINS = [
   "BTC","ETH","SOL","XRP","DOGE","BNB","ADA","AVAX","DOT","LINK","TRX","SHIB","PEPE","SUI","TON","ARB","OP","APT","NEAR","ATOM",
-  "UNI","LTC","BCH","ETC","XLM","ALGO","HBAR","VET","FIL","ICP","AAVE","MKR","INJ","TIA","SEI","WIF","BONK","FLOKI","FET","RNDR",
-  "GRT","SAND","MANA","AXS","GALA","CHZ","DYDX","CRV","LDO","ENS","PENDLE","JUP","PYTH","WLD","STRK","ZK","NOT","DOGS","HMSTR","USDT"
+  "UNI","LTC","BCH","ETC","XLM","ALGO","HBAR","VET","FIL","ICP","AAVE","MKR","INJ","TIA","SEI","WIF","BONK","FLOKI","FET","RNDR"
 ];
 
 function fillSelect(coins) {
@@ -55,27 +54,32 @@ function fillSelect(coins) {
 }
 
 async function fetchJson(targetUrl) {
-  const proxy = "https://api.allorigins." + "win/raw?url=" + encodeURIComponent(targetUrl);
-  try {
-    const r1 = await fetch(targetUrl);
-    if (r1.ok) return await r1.json();
-  } catch (e) {}
-  const r2 = await fetch(proxy);
-  return await r2.json();
+  const urls = [
+    targetUrl,
+    "https://corsproxy." + "io/?" + encodeURIComponent(targetUrl),
+    "https://api.codetabs." + "com/v1/proxy?quest=" + encodeURIComponent(targetUrl),
+    "https://api.allorigins." + "win/raw?url=" + encodeURIComponent(targetUrl)
+  ];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u);
+      if (r.ok) return await r.json();
+    } catch (e) {}
+  }
+  throw new Error("Jaringan sibuk");
 }
 
 async function initPairs() {
   fillSelect(FALLBACK_COINS);
   loadChart();
   try {
-    const sumUrl = "https://indodax." + "com/api/summaries";
-    const res = await fetchJson(sumUrl);
-    if (res && res.tickers) {
-      const allCoins = Object.keys(res.tickers)
-        .filter(k => k.endsWith("_idr"))
-        .map(k => k.replace("_idr", "").toUpperCase())
+    const list = await fetchJson("https://indodax." + "com/api/pairs");
+    if (Array.isArray(list)) {
+      const allCoins = list
+        .filter(p => String(p.base_currency).toLowerCase() === "idr")
+        .map(p => String(p.traded_currency_unit).toUpperCase())
         .sort();
-      if (allCoins.length > 10) {
+      if (allCoins.length > 40) {
         fillSelect(allCoins);
         const st = document.getElementById("status");
         st.innerText = st.innerText.replace(/Total Koin: \d+/, "Total Koin: " + allCoins.length);
