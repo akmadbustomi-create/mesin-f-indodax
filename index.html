@@ -3,156 +3,137 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mesin F - Semua Kripto Indodax (H1 &amp; H4)</title>
+<title>Dashboard Forward Test - Mesin E v3.4 &amp; Mesin F v2</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #0f172a; color: #f8fafc; font-family: -apple-system, sans-serif; display: flex; flex-direction: column; height: 100vh; }
-  .bar { background: #1e293b; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-bottom: 1px solid #334155; }
-  .bar h1 { font-size: 0.92rem; color: #38bdf8; margin-right: auto; }
-  select, button { background: #0f172a; color: #f8fafc; border: 1px solid #38bdf8; padding: 6px 10px; border-radius: 6px; font-size: 0.84rem; font-weight: 700; }
-  button { background: #10b981; color: #0f172a; border: none; cursor: pointer; }
-  #status { font-size: 0.78rem; color: #94a3b8; padding: 6px 12px; background: #020617; border-bottom: 1px solid #1e293b; }
-  #wrap { flex: 1; position: relative; width: 100%; overflow: hidden; }
-  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #080c14; color: #e2e8f0; font-family: -apple-system, sans-serif; padding: 14px; line-height: 1.45; }
+  .wrap { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .card { background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 15px; }
+  .top-card { border-left: 4px solid #10b981; }
+  h1 { font-size: 1.12rem; color: #fff; margin-bottom: 4px; }
+  .sub { font-size: 0.78rem; color: #94a3b8; }
+  .tabs { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .tab { padding: 8px 14px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #cbd5e1; font-weight: 800; font-size: 0.82rem; cursor: pointer; }
+  .tab.active { background: #38bdf8; color: #082f49; border-color: #38bdf8; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 12px; }
+  .st-box { background: #0b1120; border: 1px solid #1e293b; padding: 10px; border-radius: 8px; }
+  .st-lbl { font-size: 0.68rem; color: #94a3b8; text-transform: uppercase; }
+  .st-val { font-size: 1.05rem; font-weight: 800; color: #fff; margin-top: 2px; font-family: monospace; }
+  textarea { width: 100%; height: 75px; background: #020617; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 8px; font-family: monospace; font-size: 0.75rem; margin-top: 8px; }
+  .btn { background: #10b981; color: #064e3b; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 800; font-size: 0.8rem; cursor: pointer; margin-top: 6px; }
+  .tbl-wrap { overflow-x: auto; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+  th { background: #0f172a; color: #38bdf8; text-align: left; padding: 9px 8px; border-bottom: 1px solid #334155; white-space: nowrap; }
+  td { padding: 8px; border-bottom: 1px solid #1e293b; vertical-align: top; }
+  .badge { padding: 2px 7px; border-radius: 99px; font-size: 0.68rem; font-weight: 800; white-space: nowrap; }
+  .b-win { background: rgba(16,185,129,0.2); color: #34d399; }
+  .b-loss { background: rgba(244,63,94,0.2); color: #fda4af; }
+  .b-open { background: rgba(56,189,248,0.2); color: #38bdf8; }
+  .b-bep { background: rgba(251,191,36,0.2); color: #fbbf24; }
 </style>
 </head>
 <body>
-<div class="bar">
-  <h1>&#128640; MESIN F &bull; INDODAX</h1>
-  <select id="pairSel" onchange="loadChart()"></select>
-  <select id="tfSel" onchange="loadChart()">
-    <option value="60" selected>1 Jam (H1)</option>
-    <option value="240">4 Jam (H4)</option>
-  </select>
-  <button onclick="loadChart()">&#8635;</button>
+<div class="wrap">
+  <div class="card top-card">
+    <h1>&#128202; Dashboard Forward Test &bull; Mesin E v3.4 &amp; Mesin F v2</h1>
+    <p class="sub">Pantau statistik Win Rate, hasil transaksi, dan diagnosis otomatis dari file CSV GitHub Anda.</p>
+    <div class="tabs">
+      <button id="tabE" class="tab active" onclick="switchMode('E')">&#128200; Mesin E v3.4 (Forex &amp; Emas)</button>
+      <button id="tabF" class="tab" onclick="switchMode('F')">&#128640; Mesin F v2 (Kripto Spot USDT)</button>
+    </div>
+    <div class="stats" id="statGrid"></div>
+    <div style="margin-top:12px;">
+      <div class="sub">Salin isi file <b id="csvFileName">forward_test_db.csv</b> dari GitHub lalu tempel di bawah ini:</div>
+      <textarea id="csvInput" placeholder="Tempel teks CSV dari GitHub di sini..."></textarea>
+      <button class="btn" onclick="parseAndRender()">&#9889; Tampilkan Tabel &amp; Hitung Statistik</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2 style="font-size:0.96rem;color:#38bdf8;">&#128203; Riwayat Transaksi &amp; Diagnosis Otomatis</h2>
+    <div class="tbl-wrap" id="tableBox"><p class="sub" style="margin-top:8px;">Belum ada data CSV yang ditempelkan.</p></div>
+  </div>
 </div>
-<div id="status">Memuat daftar seluruh kripto Indodax...</div>
-<div id="wrap"><canvas id="cv"></canvas></div>
-
 <script>
-const cv = document.getElementById("cv");
-const ctx = cv.getContext("2d");
-let lastData = [];
+let mode = "E";
+const STORE_KEYS = { E: "ft_csv_mesin_e", F: "ft_csv_mesin_f" };
 
-const FALLBACK_COINS = [
-  "BTC","ETH","SOL","XRP","DOGE","BNB","ADA","AVAX","DOT","LINK","TRX","SHIB","PEPE","SUI","TON","ARB","OP","APT","NEAR","ATOM",
-  "UNI","LTC","BCH","ETC","XLM","ALGO","HBAR","VET","FIL","ICP","AAVE","MKR","INJ","TIA","SEI","WIF","BONK","FLOKI","FET","RNDR"
-];
-
-function fillSelect(coins) {
-  const sel = document.getElementById("pairSel");
-  const cur = sel.value || "BTCIDR";
-  sel.innerHTML = "";
-  coins.forEach(c => {
-    const sym = c.toUpperCase() + "IDR";
-    const opt = document.createElement("option");
-    opt.value = sym;
-    opt.text = c.toUpperCase() + " / IDR";
-    if (sym === cur) opt.selected = true;
-    sel.appendChild(opt);
-  });
-}
-
-async function fetchJson(targetUrl) {
-  const urls = [
-    targetUrl,
-    "https://corsproxy." + "io/?" + encodeURIComponent(targetUrl),
-    "https://api.codetabs." + "com/v1/proxy?quest=" + encodeURIComponent(targetUrl),
-    "https://api.allorigins." + "win/raw?url=" + encodeURIComponent(targetUrl)
-  ];
-  for (const u of urls) {
-    try {
-      const r = await fetch(u);
-      if (r.ok) return await r.json();
-    } catch (e) {}
-  }
-  throw new Error("Jaringan sibuk");
-}
-
-async function initPairs() {
-  fillSelect(FALLBACK_COINS);
-  loadChart();
-  try {
-    const list = await fetchJson("https://indodax." + "com/api/pairs");
-    if (Array.isArray(list)) {
-      const allCoins = list
-        .filter(p => String(p.base_currency).toLowerCase() === "idr")
-        .map(p => String(p.traded_currency_unit).toUpperCase())
-        .sort();
-      if (allCoins.length > 40) {
-        fillSelect(allCoins);
-        const st = document.getElementById("status");
-        st.innerText = st.innerText.replace(/Total Koin: \d+/, "Total Koin: " + allCoins.length);
-      }
+function parseCSV(text) {
+  const lines = text.trim().split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(",").map(h => h.trim());
+  return lines.slice(1).map(line => {
+    const cols = [];
+    let cur = "", inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') { inQ = !inQ; }
+      else if (ch === ',' && !inQ) { cols.push(cur.trim()); cur = ""; }
+      else { cur += ch; }
     }
-  } catch (e) {}
-}
-
-function drawCandles(data) {
-  lastData = data;
-  const rect = cv.parentElement.getBoundingClientRect();
-  cv.width = rect.width * devicePixelRatio;
-  cv.height = rect.height * devicePixelRatio;
-  ctx.scale(devicePixelRatio, devicePixelRatio);
-  const w = rect.width, h = rect.height;
-  ctx.fillStyle = "#0f172a";
-  ctx.fillRect(0, 0, w, h);
-  if (!data || !data.length) return;
-
-  const view = data.slice(-70);
-  const padR = 76, padT = 18, padB = 26;
-  const cw = w - padR, ch = h - padT - padB;
-  let hi = Math.max(...view.map(d => d.high));
-  let lo = Math.min(...view.map(d => d.low));
-  if (hi === lo) { hi += 1; lo -= 1; }
-  const toY = v => padT + ((hi - v) / (hi - lo)) * ch;
-
-  ctx.strokeStyle = "#1e293b";
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "11px sans-serif";
-  for (let i = 0; i <= 4; i++) {
-    const val = lo + ((hi - lo) * i / 4);
-    const y = toY(val);
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke();
-    ctx.fillText(val >= 1000 ? Math.round(val).toLocaleString("id-ID") : val.toFixed(2), cw + 5, y + 4);
-  }
-
-  const step = cw / view.length;
-  const bw = Math.max(2, step * 0.65);
-  view.forEach((d, idx) => {
-    const x = idx * step + step / 2;
-    const up = d.close >= d.open;
-    ctx.strokeStyle = up ? "#10b981" : "#ef4444";
-    ctx.fillStyle = up ? "#10b981" : "#ef4444";
-    ctx.beginPath(); ctx.moveTo(x, toY(d.high)); ctx.lineTo(x, toY(d.low)); ctx.stroke();
-    const y1 = toY(Math.max(d.open, d.close));
-    const y2 = toY(Math.min(d.open, d.close));
-    ctx.fillRect(x - bw / 2, y1, bw, Math.max(1.5, y2 - y1));
+    cols.push(cur.trim());
+    const obj = {};
+    headers.forEach((h, idx) => obj[h] = cols[idx] || "-");
+    return obj;
   });
 }
 
-async function loadChart() {
-  const sym = document.getElementById("pairSel").value || "BTCIDR";
-  const tf = document.getElementById("tfSel").value;
-  const st = document.getElementById("status");
-  st.innerText = "Memuat " + sym + " (" + (tf === "60" ? "H1" : "H4") + ") dari Indodax...";
-  const to = Math.floor(Date.now() / 1000);
-  const from = to - (tf === "60" ? 120 * 3600 : 120 * 14400);
-  const api = "https://indodax." + "com/tradingview/history_v2?symbol=" + sym + "&tf=" + tf + "&from=" + from + "&to=" + to;
-  try {
-    const raw = await fetchJson(api);
-    const data = raw.map(d => ({
-      time: Number(d.Time), open: Number(d.Open), high: Number(d.High), low: Number(d.Low), close: Number(d.Close)
-    })).sort((a, b) => a.time - b.time);
-    drawCandles(data);
-    const last = data[data.length - 1];
-    st.innerText = sym + " (" + (tf === "60" ? "H1" : "H4") + ") | Total Koin: " + document.getElementById("pairSel").options.length + " | Harga: Rp " + last.close.toLocaleString("id-ID");
-  } catch (e) {
-    st.innerText = "Gagal memuat (" + e.message + "). Tekan refresh.";
+function switchMode(m) {
+  mode = m;
+  document.getElementById("tabE").className = "tab" + (m === "E" ? " active" : "");
+  document.getElementById("tabF").className = "tab" + (m === "F" ? " active" : "");
+  document.getElementById("csvFileName").textContent = m === "E" ? "forward_test_db.csv" : "forward_test_crypto.csv";
+  document.getElementById("csvInput").value = localStorage.getItem(STORE_KEYS[m]) || "";
+  parseAndRender();
+}
+
+function parseAndRender() {
+  const raw = document.getElementById("csvInput").value.trim();
+  if (raw) localStorage.setItem(STORE_KEYS[mode], raw);
+  const rows = parseCSV(raw);
+  const closed = rows.filter(r => r.status && !r.status.startsWith("OPEN"));
+  const opens = rows.filter(r => r.status && r.status.startsWith("OPEN"));
+  const wins = closed.filter(r => r.status.startsWith("WIN")).length;
+  const beps = closed.filter(r => r.status === "BEP").length;
+  const losses = closed.filter(r => r.status === "LOSS").length;
+  const wr = closed.length ? (((wins + beps) / closed.length) * 100).toFixed(1) + "%" : "0.0%";
+
+  let netTxt = "0.0R";
+  if (mode === "E") {
+    const netR = closed.reduce((a, r) => a + (parseFloat(r.hasil_r) || 0), 0);
+    netTxt = (netR >= 0 ? "+" : "") + netR.toFixed(1) + "R";
+  } else {
+    const netPct = closed.reduce((a, r) => a + (parseFloat(String(r.hasil_pct).replace("%", "")) || 0), 0);
+    netTxt = (netPct >= 0 ? "+" : "") + netPct.toFixed(1) + "%";
+  }
+
+  document.getElementById("statGrid").innerHTML = `
+    <div class="st-box"><div class="st-lbl">Total Selesai</div><div class="st-val">${closed.length} (${wins}W/${beps}B/${losses}L)</div></div>
+    <div class="st-box"><div class="st-lbl">Posisi Aktif</div><div class="st-val" style="color:#38bdf8;">${opens.length} OPEN</div></div>
+    <div class="st-box"><div class="st-lbl">Tingkat Aman (Win+BEP)</div><div class="st-val" style="color:#10b981;">${wr}</div></div>
+    <div class="st-box"><div class="st-lbl">Total Net Hasil</div><div class="st-val" style="color:#fbbf24;">${netTxt}</div></div>`;
+
+  const box = document.getElementById("tableBox");
+  if (!rows.length) {
+    box.innerHTML = `<p class="sub" style="margin-top:8px;">Belum ada data CSV. Salin isi <b>${mode === "E" ? "forward_test_db.csv" : "forward_test_crypto.csv"}</b> dari GitHub lalu tempel di atas.</p>`;
+    return;
+  }
+
+  const rev = rows.slice().reverse();
+  if (mode === "E") {
+    box.innerHTML = `<table><thead><tr><th>ID / Waktu</th><th>Pair &amp; Mesin</th><th>Arah</th><th>Entry / SL / TP</th><th>Status &amp; Hasil</th><th>Diagnosis Otomatis</th></tr></thead><tbody>` +
+      rev.map(r => {
+        const bCls = r.status.startsWith("WIN") ? "b-win" : (r.status === "LOSS" ? "b-loss" : (r.status.includes("BEP") ? "b-bep" : "b-open"));
+        return `<tr><td><b>${r.id}</b><br><span class="sub">${r.waktu_entry}</span></td><td><b>${r.pair}</b> (${r.tf})<br><span class="sub">${r.mesin} ${r.layer}</span></td><td><b>${r.arah}</b></td><td>E: ${r.entry}<br>SL: ${r.sl} | TP: ${r.tp}</td><td><span class="badge ${bCls}">${r.status} (${r.hasil_r}R)</span></td><td class="sub">${r.analisis_hasil}</td></tr>`;
+      }).join("") + `</tbody></table>`;
+  } else {
+    box.innerHTML = `<table><thead><tr><th>ID / Waktu</th><th>Koin &amp; Tier</th><th>Entry (USDT / IDR)</th><th>SL &amp; TP Maks</th><th>Status &amp; Hasil</th><th>Diagnosis Otomatis</th></tr></thead><tbody>` +
+      rev.map(r => {
+        const bCls = r.status.startsWith("WIN") ? "b-win" : (r.status === "LOSS" ? "b-loss" : (r.status.includes("BEP") ? "b-bep" : "b-open"));
+        return `<tr><td><b>${r.id}</b><br><span class="sub">${r.waktu_entry}</span></td><td><b>${r.pair}</b> (${r.tf})<br><span class="sub">TIER ${r.tier} (${r.peluang}) &bull; ${r.sektor}</span></td><td>$${r.entry_usdt}<br><span class="sub">${r.entry_idr}</span></td><td>SL: $${r.sl_usdt}<br>TP: $${r.tp_maks}</td><td><span class="badge ${bCls}">${r.status} (${r.hasil_pct})</span></td><td class="sub">${r.analisis_hasil}</td></tr>`;
+      }).join("") + `</tbody></table>`;
   }
 }
-window.addEventListener("resize", () => drawCandles(lastData));
-initPairs();
+switchMode("E");
 </script>
 </body>
 </html>
