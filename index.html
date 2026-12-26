@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard Forward Test - Mesin E v3.4 &amp; Mesin F v2</title>
+<title>Live Forward Test - Mesin E v3.4 &amp; Mesin F v2</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #080c14; color: #e2e8f0; font-family: -apple-system, sans-serif; padding: 14px; line-height: 1.45; }
@@ -12,15 +12,14 @@
   .top-card { border-left: 4px solid #10b981; }
   h1 { font-size: 1.12rem; color: #fff; margin-bottom: 4px; }
   .sub { font-size: 0.78rem; color: #94a3b8; }
-  .tabs { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
   .tab { padding: 8px 14px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #cbd5e1; font-weight: 800; font-size: 0.82rem; cursor: pointer; }
   .tab.active { background: #38bdf8; color: #082f49; border-color: #38bdf8; }
+  .btn-ref { padding: 8px 12px; border-radius: 8px; border: none; background: #10b981; color: #064e3b; font-weight: 800; font-size: 0.82rem; cursor: pointer; margin-left: auto; }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 12px; }
   .st-box { background: #0b1120; border: 1px solid #1e293b; padding: 10px; border-radius: 8px; }
   .st-lbl { font-size: 0.68rem; color: #94a3b8; text-transform: uppercase; }
   .st-val { font-size: 1.05rem; font-weight: 800; color: #fff; margin-top: 2px; font-family: monospace; }
-  textarea { width: 100%; height: 75px; background: #020617; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 8px; font-family: monospace; font-size: 0.75rem; margin-top: 8px; }
-  .btn { background: #10b981; color: #064e3b; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 800; font-size: 0.8rem; cursor: pointer; margin-top: 6px; }
   .tbl-wrap { overflow-x: auto; margin-top: 10px; }
   table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
   th { background: #0f172a; color: #38bdf8; text-align: left; padding: 9px 8px; border-bottom: 1px solid #334155; white-space: nowrap; }
@@ -35,27 +34,22 @@
 <body>
 <div class="wrap">
   <div class="card top-card">
-    <h1>&#128202; Dashboard Forward Test &bull; Mesin E v3.4 &amp; Mesin F v2</h1>
-    <p class="sub">Pantau statistik Win Rate, hasil transaksi, dan diagnosis otomatis dari file CSV GitHub Anda.</p>
+    <h1>&#128202; Live Forward Test &bull; Mesin E v3.4 &amp; Mesin F v2</h1>
+    <p id="syncInfo" class="sub">Sinkronisasi otomatis setiap jam dari GitHub Actions...</p>
     <div class="tabs">
-      <button id="tabE" class="tab active" onclick="switchMode('E')">&#128200; Mesin E v3.4 (Forex &amp; Emas)</button>
-      <button id="tabF" class="tab" onclick="switchMode('F')">&#128640; Mesin F v2 (Kripto Spot USDT)</button>
+      <button id="tabE" class="tab active" onclick="loadAutoCSV('E')">&#128200; Mesin E v3.4 (Forex &amp; Emas)</button>
+      <button id="tabF" class="tab" onclick="loadAutoCSV('F')">&#128640; Mesin F v2 (Kripto Spot USDT)</button>
+      <button class="btn-ref" onclick="loadAutoCSV(curMode)">&#8635; Segarkan</button>
     </div>
     <div class="stats" id="statGrid"></div>
-    <div style="margin-top:12px;">
-      <div class="sub">Salin isi file <b id="csvFileName">forward_test_db.csv</b> dari GitHub lalu tempel di bawah ini:</div>
-      <textarea id="csvInput" placeholder="Tempel teks CSV dari GitHub di sini..."></textarea>
-      <button class="btn" onclick="parseAndRender()">&#9889; Tampilkan Tabel &amp; Hitung Statistik</button>
-    </div>
   </div>
   <div class="card">
     <h2 style="font-size:0.96rem;color:#38bdf8;">&#128203; Riwayat Transaksi &amp; Diagnosis Otomatis</h2>
-    <div class="tbl-wrap" id="tableBox"><p class="sub" style="margin-top:8px;">Belum ada data CSV yang ditempelkan.</p></div>
+    <div class="tbl-wrap" id="tableBox"><p class="sub" style="margin-top:8px;">Memuat database Forward Test...</p></div>
   </div>
 </div>
 <script>
-let mode = "E";
-const STORE_KEYS = { E: "ft_csv_mesin_e", F: "ft_csv_mesin_f" };
+let curMode = "E";
 
 function parseCSV(text) {
   const lines = text.trim().split(/\r?\n/).filter(l => l.trim());
@@ -77,19 +71,23 @@ function parseCSV(text) {
   });
 }
 
-function switchMode(m) {
-  mode = m;
+async function loadAutoCSV(m) {
+  curMode = m;
   document.getElementById("tabE").className = "tab" + (m === "E" ? " active" : "");
   document.getElementById("tabF").className = "tab" + (m === "F" ? " active" : "");
-  document.getElementById("csvFileName").textContent = m === "E" ? "forward_test_db.csv" : "forward_test_crypto.csv";
-  document.getElementById("csvInput").value = localStorage.getItem(STORE_KEYS[m]) || "";
-  parseAndRender();
-}
+  const fileName = m === "E" ? "forward_test_db.csv" : "forward_test_crypto.csv";
+  const infoEl = document.getElementById("syncInfo");
+  infoEl.textContent = `Memuat ${fileName} secara otomatis...`;
 
-function parseAndRender() {
-  const raw = document.getElementById("csvInput").value.trim();
-  if (raw) localStorage.setItem(STORE_KEYS[mode], raw);
-  const rows = parseCSV(raw);
+  let rows = [];
+  try {
+    const res = await fetch(`./${fileName}?t=${Date.now()}`);
+    if (res.ok) {
+      const txt = await res.text();
+      rows = parseCSV(txt);
+    }
+  } catch (e) {}
+
   const closed = rows.filter(r => r.status && !r.status.startsWith("OPEN"));
   const opens = rows.filter(r => r.status && r.status.startsWith("OPEN"));
   const wins = closed.filter(r => r.status.startsWith("WIN")).length;
@@ -98,7 +96,7 @@ function parseAndRender() {
   const wr = closed.length ? (((wins + beps) / closed.length) * 100).toFixed(1) + "%" : "0.0%";
 
   let netTxt = "0.0R";
-  if (mode === "E") {
+  if (m === "E") {
     const netR = closed.reduce((a, r) => a + (parseFloat(r.hasil_r) || 0), 0);
     netTxt = (netR >= 0 ? "+" : "") + netR.toFixed(1) + "R";
   } else {
@@ -113,13 +111,15 @@ function parseAndRender() {
     <div class="st-box"><div class="st-lbl">Total Net Hasil</div><div class="st-val" style="color:#fbbf24;">${netTxt}</div></div>`;
 
   const box = document.getElementById("tableBox");
+  infoEl.textContent = `Terhubung Otomatis (${fileName}) • Terakhir dicek: ${new Date().toLocaleTimeString("id-ID")} WIB`;
+
   if (!rows.length) {
-    box.innerHTML = `<p class="sub" style="margin-top:8px;">Belum ada data CSV. Salin isi <b>${mode === "E" ? "forward_test_db.csv" : "forward_test_crypto.csv"}</b> dari GitHub lalu tempel di atas.</p>`;
+    box.innerHTML = `<p class="sub" style="margin-top:8px;">Belum ada transaksi tercatat di <b>${fileName}</b>. Tabel akan otomatis terisi tepat saat sinyal pertama muncul.</p>`;
     return;
   }
 
   const rev = rows.slice().reverse();
-  if (mode === "E") {
+  if (m === "E") {
     box.innerHTML = `<table><thead><tr><th>ID / Waktu</th><th>Pair &amp; Mesin</th><th>Arah</th><th>Entry / SL / TP</th><th>Status &amp; Hasil</th><th>Diagnosis Otomatis</th></tr></thead><tbody>` +
       rev.map(r => {
         const bCls = r.status.startsWith("WIN") ? "b-win" : (r.status === "LOSS" ? "b-loss" : (r.status.includes("BEP") ? "b-bep" : "b-open"));
@@ -133,7 +133,7 @@ function parseAndRender() {
       }).join("") + `</tbody></table>`;
   }
 }
-switchMode("E");
+loadAutoCSV("E");
 </script>
 </body>
 </html>
